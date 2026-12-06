@@ -1,0 +1,24 @@
+# Dependabot auto-merge (founder direction 2026-12-06: no pull request should wait for a click).
+# A Dependabot pull request is set to merge itself, with a merge commit, once every required check passes;
+# where main takes changes through a merge queue, this puts it in the queue. A major version change waits
+# for a person, because it can change behaviour. Nothing is checked out and no pull request code runs here.
+name: Dependabot auto-merge
+on: pull_request_target
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  automerge:
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Merge when the checks pass (minor and patch; a major waits for a person)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          set -eu
+          majors="$(printf '%s\n' "$TITLE" | grep -oE 'from v?[0-9]+(\.[0-9]+)* to v?[0-9]+' | awk '{f=$2; t=$4; sub(/^v/,"",f); sub(/^v/,"",t); split(f,a,"."); if (a[1]+0 != t+0) print}' || true)"
+          if [ -n "$majors" ]; then echo "A major version change waits for a person: $majors"; exit 0; fi
+          gh pr merge --auto --merge "$PR_URL"
