@@ -5,6 +5,10 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
+    # Every github/codeql-action step must run the same version (init, analyze and upload-sarif), so they update together.
+    groups:
+      codeql-action:
+        patterns: ["github/codeql-action*"]
   - package-ecosystem: pip
     directory: /verifier/python
     schedule: { interval: weekly }
